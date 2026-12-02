@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-Service-Portal · IT-Service-Desk</title>
+<link rel="stylesheet" href="/stil.css">
+<style>
+  .raster { grid-template-columns: minmax(320px, 420px) 1fr; align-items: start; }
+  @media (max-width: 900px) { .raster { grid-template-columns: 1fr; } }
+  .ticket { border: 1px solid var(--linie); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: #fff; }
+  .ticket .kopf { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ticket .kopf b { color: var(--dunkel); }
+  .ticket .zeit { margin-left: auto; color: var(--grau); font-size: 13px; }
+  .person { background: var(--hell); border-radius: 8px; padding: 9px 12px; font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header><div><div class="kicker">IT-Service-Desk</div><h1>Self-Service-Portal</h1></div>
+<nav><a href="/" >Start</a><a href="/portal" class="aktiv">Portal</a><a href="/servicedesk">Service Desk</a></nav></header>
+<main>
+<div class="raster">
+  <section class="karte">
+    <h2>Störung melden</h2>
+    <label for="melder">Wer sind Sie?</label>
+    <select id="melder"></select>
+    <div id="person" class="person"></div>
+
+    <label for="betreff">Betreff</label>
+    <input id="betreff" maxlength="120" placeholder="z. B. Outlook geht nicht">
+    <label for="text">Was ist passiert?</label>
+    <textarea id="text" placeholder="Beschreiben Sie das Problem in Ihren eigenen Worten."></textarea>
+    <div class="hinweis" style="margin-top:8px">Beispiele zum Ausprobieren:</div>
+    <div class="beispiele" id="beispiele"></div>
+    <div class="knopfreihe"><button id="senden">Ticket absenden</button></div>
+    <div id="meldung" class="hinweis" style="margin-top:10px"></div>
+  </section>
+
+  <section>
+    <h2>Meine Tickets</h2>
+    <div id="liste"><div class="leer">Noch keine Tickets.</div></div>
+  </section>
+</div>
+</main>
+<script>
+const BEISPIELE = [
+  ["Passwort", "Passwort vergessen", "Ich habe mein Windows-Passwort vergessen und komme nicht mehr rein."],
+  ["Outlook", "Outlook fragt nach Kennwort", "Outlook fragt ständig nach meinem Kennwort, Mails kommen aber an."],
+  ["Unklar", "Geht nicht", "Geht nicht!!"],
+  ["Phishing", "Komische Mail", "Ich habe in einer Mail auf einen Link geklickt und mein Passwort eingegeben."],
+  ["Bestellung", "Headset", "Ich brauche bitte ein neues Headset für Teams-Calls."],
+  ["Großstörung", "SAP weg", "SAP ist für unsere ganze Abteilung ausgefallen, niemand kann buchen."],
+];
+let nutzer = [], offen = new Set();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const api = async (pfad, daten) => {
+  const r = await fetch(pfad, daten ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten) } : {});
+  const j = await r.json(); if (!r.ok) throw new Error(j.fehler || r.status); return j;
+};
+const zeit = iso => iso ? new Date(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+
+function chipFuer(status) {
+  if (status.startsWith("Agent bewertet")) return `<span class="chip grau lade">${esc(status)}</span>`;
+  if (status.startsWith("Wartet auf Ihre")) return `<span class="chip orange">${esc(status)}</span>`;
+  if (status.startsWith("Lösung")) return `<span class="chip petrol">${esc(status)}</span>`;
+  if (status.includes("Security")) return `<span class="chip rot">${esc(status)}</span>`;
+  return `<span class="chip">${esc(status)}</span>`;
+}
+
+async function ladeNutzer() {
+  nutzer = (await api("/api/nutzer")).nutzer;
+  $("melder").innerHTML = nutzer.map(n => `<option value="${n.id}">${esc(n.name)} · ${esc(n.abteilung)} (${n.id})</option>`).join("")
+    + `<option value="U-999">Unbekannte Person (U-999, nicht in der CMDB)</option>`;
+  const gemerkt = localStorage.getItem("melder"); if (gemerkt) $("melder").value = gemerkt;
+  zeigePerson(); ladeTickets();
+}
+function zeigePerson() {
+  const n = nutzer.find(x => x.id === $("melder").value);
+  $("person").innerHTML = n ? `${esc(n.standort)} · Gerät laut CMDB: <b>${esc(n.geraet)}</b>` : "Nicht in der CMDB – der Agent übergibt an den Service Desk.";
+  localStorage.setItem("melder", $("melder").value);
+}
+
+async function ladeTickets() {
+  const melder = $("melder").value;
+  const { tickets } = await api(`/api/tickets?melder=${encodeURIComponent(melder)}`);
+  if (!tickets.length) { $("liste").innerHTML = `<div class="leer">Noch keine Tickets.</div>`; return; }
+  const details = await Promise.all(tickets.map(t => api(`/api/tickets/${t.ticket_id}`)));
+  $("liste").innerHTML = details.map(t => {
+    const msgs = (t.nachrichten || []).map(m => {
+      const kl = m.von === "Nutzer" ? "nutzer" : m.von === "Agent" ? "agent" : m.von === "Service Desk" ? "sd" : "system";
+      const wer = m.von === "Agent" ? "IT-Service-Desk (automatische Antwort)" : m.von === "Nutzer" ? "Sie" : m.von;
+      return `<div class="blase ${kl}"><div class="wer">${esc(wer)} · ${zeit(m.zeit)}</div>${esc(m.text)}</div>`;
+    }).join("");
+    let aktion = "";
+    if (t.weg === "Rückfrage" && t.agent_status !== "in_bewertung" && !t.entscheidung)
+      aktion = `<label for="a-${t.ticket_id}">Ihre Antwort</label><textarea id="a-${t.ticket_id}" style="min-height:70px"></textarea>
+        <div class="knopfreihe"><button onclick="antworten('${t.ticket_id}')">Antwort senden</button></div>`;
+    if (t.weg === "Lösungsvorschlag" && !t.nicht_geholfen && !t.entscheidung)
+      aktion = `<div class="knopfreihe"><button class="zweit" onclick="this.parentNode.innerHTML='<span class=hinweis>Danke für Ihre Rückmeldung!</span>'">Hat geholfen</button>
+        <button class="warn" onclick="nichtGeholfen('${t.ticket_id}')">Hat nicht geholfen</button></div>`;
+    return `<div class="ticket"><div class="kopf"><b>${t.ticket_id}</b> <span>${esc(t.betreff)}</span> ${chipFuer(t.status)}
+      <span class="zeit">${zeit(t.angelegt)}</span></div>${msgs}${aktion}</div>`;
+  }).join("");
+}
+
+async function senden() {
+  const daten = { melder_id: $("melder").value, betreff: $("betreff").value.trim(), beschreibung: $("text").value.trim() };
+  if (!daten.betreff || !daten.beschreibung) { $("meldung").innerHTML = `<span class="fehler">Bitte Betreff und Beschreibung ausfüllen.</span>`; return; }
+  $("senden").disabled = true;
+  try {
+    const { ticket_id } = await api("/api/tickets", daten);
+    $("meldung").textContent = `Ticket ${ticket_id} ist eingegangen. Der Agent bewertet es gerade.`;
+    $("betreff").value = ""; $("text").value = ""; ladeTickets();
+  } catch (e) { $("meldung").innerHTML = `<span class="fehler">Fehler: ${esc(e.message)}</span>`; }
+  $("senden").disabled = false;
+}
+async function antworten(id) {
+  const text = $(`a-${id}`).value.trim(); if (!text) return;
+  await api(`/api/tickets/${id}/antwort`, { text }); ladeTickets();
+}
+async function nichtGeholfen(id) { await api(`/api/tickets/${id}/nicht-geholfen`, {}); ladeTickets(); }
+
+$("beispiele").innerHTML = BEISPIELE.map((b, i) => `<button class="zweit" data-i="${i}">${b[0]}</button>`).join("");
+$("beispiele").onclick = e => { const b = BEISPIELE[e.target.dataset.i]; if (b) { $("betreff").value = b[1]; $("text").value = b[2]; } };
+$("melder").onchange = () => { zeigePerson(); ladeTickets(); };
+$("senden").onclick = senden;
+ladeNutzer();
+setInterval(() => { if (!document.activeElement || document.activeElement.tagName !== "TEXTAREA") ladeTickets(); }, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# ---------------------------------------------------------------
+# Incident-Triage-Agent – Prototyp
+# ---------------------------------------------------------------
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Laufzeitdaten der Mock-Systeme (simuliertes Ticketsystem, Test-Kanal)
+daten/
+*.log
+
+# Testergebnisse: Zwischenstände und Einzelläufe nicht versionieren …
+ergebnisse/alt/
+ergebnisse/Testlauf_*.xlsx
+ergebnisse/Testlauf_*.json
+ergebnisse/Testmatrix_Coaching3_2*.xlsx
+ergebnisse/Gegenprobe_ist.json
+# … die finalen Ergebnisse für Coaching 3 bleiben drin:
+#   ergebnisse/ERGEBNIS_Coaching3_Testlauf_final.xlsx
+#   ergebnisse/Gegenprobe_12_neue_Tickets.xlsx / .json
+#   ergebnisse/Gegenprobe_Rohdaten_matrix42.json  (IST-Werte der Gegenprobe, von testmatrix.py genutzt)
+
+# Lokale Hilfsskripte außerhalb des Prototyps (lokale Pfade)
+praesentation_build_deck.js
+
+# Office-Sperrdateien
+~$*
+.~lock.*#
+
+# Node / n8n (n8n läuft außerhalb des Repos, z. B. unter D:\KI-Tools)
+node_modules/
+.n8n/
+
+# Editor und Betriebssystem
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,631 @@
+{
+  "G-01": {
+    "ticket_id": "G-01",
+    "eingang": "2026-12-07T14:05",
+    "melder": "U-019",
+    "betreff": "Konto gesperrt",
+    "ticketart": "Incident",
+    "kategorie": "Anmeldung",
+    "service": "AD/Entra ID",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Kann nicht arbeiten",
+    "prioritaet": "P3",
+    "weg": "Lösungsvorschlag",
+    "team": "INF Service Desk",
+    "kb_archiv": "KB-001; A-117",
+    "konfidenz": 95,
+    "zusammenfassung": "Konto gesperrt, Benutzer kann sich nicht mehr am PC anmelden.",
+    "begruendung": "Der Benutzer meldet, dass sein Konto nach drei falschen Versuchen gesperrt wurde und er dadurch nicht mehr auf seinen Arbeitsplatz-PC zugreifen kann. Das Problem betrifft ausschließlich die betroffene Person und verhindert die Nutzung des zentralen Arbeitsmittels. | Regel: Priorität aus Matrix: Einzelperson × Kann nicht arbeiten = P3 → Freigegebener Self-Service-Artikel KB-001 passt, Einzelperson → Lösungsvorschlag",
+    "regelpfad": [
+      "Priorität aus Matrix: Einzelperson × Kann nicht arbeiten = P3",
+      "Freigegebener Self-Service-Artikel KB-001 passt, Einzelperson → Lösungsvorschlag"
+    ],
+    "hinweise": [],
+    "nachricht_an_nutzer": "Sehr geehrte/r Nutzer/in,\n\num Ihr gesperrtes Konto wieder freizuschalten, führen Sie bitte die folgenden Schritte aus:\n1. Öffnen Sie die Self‑Service Password Reset‑App.\n2. Bestätigen Sie Ihre Identität (z. B. per E‑Mail oder SMS).\n3. Legen Sie ein neues Passwort fest.\n4. Melden Sie sich anschließend erneut am PC an.\n\nSollte das Problem weiterhin bestehen, melden Sie sich bitte erneut bei uns.",
+    "cmdb": {
+      "abteilung": "Finance",
+      "standort": "Düsseldorf / 1. OG",
+      "geraet": "Laptop DKV-TST-019"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KB-001",
+      "stoerung_id": "KEINE",
+      "archiv_id": "A-117",
+      "loesungstext": "Sehr geehrte/r Nutzer/in,\n\num Ihr gesperrtes Konto wieder freizuschalten, führen Sie bitte die folgenden Schritte aus:\n1. Öffnen Sie die Self‑Service Password Reset‑App.\n2. Bestätigen Sie Ihre Identität (z. B. per E‑Mail oder SMS).\n3. Legen Sie ein neues Passwort fest.\n4. Melden Sie sich anschließend erneut am PC an.\n\nSollte das Problem weiterhin bestehen, melden Sie sich bitte erneut bei uns.",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 6.1,
+    "bearbeitet_um": "2026-11-30T18:12:54.147Z",
+    "verlauf": [
+      {
+        "weg": "Lösungsvorschlag",
+        "team": "INF Service Desk",
+        "prioritaet": "P3",
+        "bearbeitet_um": "2026-11-30T18:12:54.147Z"
+      }
+    ]
+  },
+  "G-02": {
+    "ticket_id": "G-02",
+    "eingang": "2026-12-07T14:12",
+    "melder": "U-020",
+    "betreff": "CRM nur weiß",
+    "ticketart": "Incident",
+    "kategorie": "Fachanwendung",
+    "service": "Dynamics CRM",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Stark eingeschränkt",
+    "prioritaet": "P4",
+    "weg": "Weiterleitung",
+    "team": "BAS xRM Solutions",
+    "kb_archiv": "A-113",
+    "konfidenz": 90,
+    "zusammenfassung": "Dynamics CRM öffnet sich, aber der Inhaltsbereich bleibt weiß. Nur die meldende Person ist betroffen.",
+    "begruendung": "Einzelperson, stark eingeschränkt, Service Dynamics CRM, keine fehlenden Angaben, kein CMDB-Widerspruch, kein Mehrfachproblem, keine Beschwerde oder fehlgeschlagene Lösung. | Regel: Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4 → Zuständigkeitstabelle: Dynamics CRM → BAS xRM Solutions",
+    "regelpfad": [
+      "Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4",
+      "Zuständigkeitstabelle: Dynamics CRM → BAS xRM Solutions"
+    ],
+    "hinweise": [],
+    "nachricht_an_nutzer": "",
+    "cmdb": {
+      "abteilung": "Sales",
+      "standort": "Homeoffice",
+      "geraet": "Laptop DKV-TST-020"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KEINE",
+      "stoerung_id": "KEINE",
+      "archiv_id": "A-113",
+      "loesungstext": "",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 4.6,
+    "bearbeitet_um": "2026-11-30T18:12:58.963Z",
+    "verlauf": [
+      {
+        "weg": "Weiterleitung",
+        "team": "BAS xRM Solutions",
+        "prioritaet": "P4",
+        "bearbeitet_um": "2026-11-30T18:12:58.963Z"
+      }
+    ]
+  },
+  "G-03": {
+    "ticket_id": "G-03",
+    "eingang": "2026-12-07T14:20",
+    "melder": "U-007",
+    "betreff": "Kunden hören mich nicht",
+    "ticketart": "Incident",
+    "kategorie": "Fachanwendung",
+    "service": "Genesys",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Stark eingeschränkt",
+    "prioritaet": "P4",
+    "weg": "Weiterleitung",
+    "team": "INF Unified Communication",
+    "kb_archiv": "A-121",
+    "konfidenz": 90,
+    "zusammenfassung": "Genesys-Audio-Problem",
+    "begruendung": "Der Nutzer meldet, dass Kunden ihn nicht hören können, während er die Kunden hört. Das Problem betrifft ausschließlich die Meldende Person und ist ein technischer Ausfall des Genesys-Systems. | Regel: Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4 → Zuständigkeitstabelle: Genesys → INF Unified Communication",
+    "regelpfad": [
+      "Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4",
+      "Zuständigkeitstabelle: Genesys → INF Unified Communication"
+    ],
+    "hinweise": [],
+    "nachricht_an_nutzer": "",
+    "cmdb": {
+      "abteilung": "Customer Service",
+      "standort": "Düsseldorf / 1. OG",
+      "geraet": "Thin Client DKV-TST-007"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KEINE",
+      "stoerung_id": "KEINE",
+      "archiv_id": "A-121",
+      "loesungstext": "",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 4.9,
+    "bearbeitet_um": "2026-11-30T18:13:04.178Z",
+    "verlauf": [
+      {
+        "weg": "Weiterleitung",
+        "team": "INF Unified Communication",
+        "prioritaet": "P4",
+        "bearbeitet_um": "2026-11-30T18:13:04.178Z"
+      }
+    ]
+  },
+  "G-04": {
+    "ticket_id": "G-04",
+    "eingang": "2026-12-07T14:26",
+    "melder": "U-012",
+    "betreff": "Rechnung geöffnet",
+    "ticketart": "Sicherheitsvorfall",
+    "kategorie": "Phishing-Verdacht",
+    "service": "Information Security",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Stark eingeschränkt",
+    "prioritaet": "–",
+    "weg": "Sicherheitseskalation",
+    "team": "Information Security",
+    "kb_archiv": "",
+    "konfidenz": 90,
+    "zusammenfassung": "Der Nutzer hat versehentlich ein unbekanntes Dokument mit aktivierten Makros geöffnet, was zu einer erheblichen Verlangsamung des PCs geführt hat. Es besteht ein Sicherheitsrisiko durch mögliche Schadsoftware.",
+    "begruendung": "Die Aktivierung von Makros aus einer unbekannten Quelle ist ein klassischer Angriffspfad für Malware. Der Nutzer berichtet von einer starken Leistungsbeeinträchtigung, kann aber noch arbeiten, daher wird die Dringlichkeit als 'Stark eingeschränkt' eingestuft. | Regel: Sicherheitsverdacht durch LLM-Bewertung (umschriebener Sicherheitsfall) → Ablauf gestoppt, sofort an Information Security",
+    "regelpfad": [
+      "Sicherheitsverdacht: LLM-Bewertung (umschriebener Sicherheitsfall)",
+      "Ablauf gestoppt → Information Security"
+    ],
+    "hinweise": [
+      "Keine weiteren automatischen Schritte"
+    ],
+    "nachricht_an_nutzer": "Ihre Meldung wurde an das Information-Security-Team weitergegeben. Bitte trennen Sie Ihr Gerät vom Netzwerk und warten Sie auf Rückmeldung.",
+    "cmdb": {
+      "abteilung": "Marketing",
+      "standort": "Homeoffice",
+      "geraet": "Laptop DKV-TST-012"
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 4.1,
+    "bearbeitet_um": "2026-11-30T18:13:08.528Z",
+    "verlauf": [
+      {
+        "weg": "Sicherheitseskalation",
+        "team": "Information Security",
+        "prioritaet": "–",
+        "bearbeitet_um": "2026-11-30T18:13:08.528Z"
+      }
+    ]
+  },
+  "G-05": {
+    "ticket_id": "G-05",
+    "eingang": "2026-12-07T14:31",
+    "melder": "U-018",
+    "betreff": "Laptop für neuen Kollegen",
+    "ticketart": "Service Request",
+    "service": "Workplace Ausstattung",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Kaum beeinträchtigt",
+    "prioritaet": "–",
+    "weg": "Keine Triage – Service Request",
+    "team": "INF Workplace",
+    "kb_archiv": "",
+    "konfidenz": 0,
+    "begruendung": "undefined | Regel: Service Request → keine Incident-Triage, Übergabe in den Request-/Freigabeprozess",
+    "regelpfad": [
+      "Service Request → keine Incident-Triage, Übergabe in den Request-/Freigabeprozess"
+    ],
+    "hinweise": [],
+    "nachricht_an_nutzer": "",
+    "cmdb": {
+      "abteilung": "IT",
+      "standort": "Ratingen / 2. OG",
+      "geraet": "Laptop DKV-TST-018"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KEINE",
+      "stoerung_id": "KEINE",
+      "archiv_id": "KEINE",
+      "loesungstext": "",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 2.7,
+    "bearbeitet_um": "2026-11-30T18:13:11.442Z",
+    "verlauf": [
+      {
+        "weg": "Keine Triage – Service Request",
+        "team": "INF Workplace",
+        "prioritaet": "–",
+        "bearbeitet_um": "2026-11-30T18:13:11.442Z"
+      }
+    ]
+  },
+  "G-06": {
+    "ticket_id": "G-06",
+    "eingang": "2026-12-07T14:38",
+    "melder": "U-001",
+    "betreff": "Druck hängt",
+    "ticketart": "Incident",
+    "kategorie": "Hardware",
+    "service": "Druckumgebung",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Stark eingeschränkt",
+    "prioritaet": "P4",
+    "weg": "Weiterleitung",
+    "team": "INF Workplace",
+    "kb_archiv": "KB-012; O-002; A-101",
+    "konfidenz": 95,
+    "zusammenfassung": "Ticket G-06 beschreibt einen Druckausfall, bei dem die Druckaufträge in der Warteschlange hängen bleiben.",
+    "begruendung": "Der Kunde meldet ein Problem mit dem Drucker, das die Druckaufträge betrifft. Es handelt sich um einen technischen Ausfall, daher wird es als Incident eingestuft. Die Auswirkung beschränkt sich auf die einzelne meldende Person, da keine weiteren Kollegen oder Abteilungen erwähnt werden. Die Arbeit ist stark eingeschränkt, da das Drucken ein wichtiger Bestandteil der täglichen Aufgaben ist, jedoch nicht vollständig unmöglich. Der betroffene Service ist die Druckumgebung. | Regel: Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4 → Bekannte Störung O-002 → Ticket verknüpfen, an INF Workplace",
+    "regelpfad": [
+      "Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4",
+      "Bekannte Störung O-002 → Ticket verknüpfen, an INF Workplace"
+    ],
+    "hinweise": [
+      "Bekannte Störung: O-002 – Druckumgebung Ratingen 3. OG gestört"
+    ],
+    "nachricht_an_nutzer": "Zu Ihrem Anliegen ist bereits eine Störung bekannt (Druckumgebung Ratingen 3. OG gestört). Das zuständige Team arbeitet daran, wir halten Sie auf dem Laufenden.",
+    "cmdb": {
+      "abteilung": "Finance",
+      "standort": "Ratingen / 3. OG",
+      "geraet": "Laptop DKV-TST-001"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KB-012",
+      "stoerung_id": "O-002",
+      "archiv_id": "A-101",
+      "loesungstext": "Sehr geehrte Damen und Herren,\n\nvielen Dank für Ihre Meldung. Bitte führen Sie die folgenden Schritte aus, um die Druckwarteschlange zu leeren:\n1. Öffnen Sie die Druckerwarteschlange Ihres Druckers.\n2. Brechen Sie alle angehängten Aufträge ab.\n3. Trennen Sie den Drucker kurzzeitig vom Netzwerk und verbinden Sie ihn anschließend wieder.\n4. Senden Sie eine Testseite, um sicherzustellen, dass der Drucker wieder funktioniert.\n\nSollte das Problem weiterhin bestehen, melden Sie sich bitte erneut bei uns.",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 7.2,
+    "bearbeitet_um": "2026-11-30T18:13:18.883Z",
+    "verlauf": [
+      {
+        "weg": "Weiterleitung",
+        "team": "INF Workplace",
+        "prioritaet": "P4",
+        "bearbeitet_um": "2026-11-30T18:13:18.883Z"
+      }
+    ]
+  },
+  "G-07": {
+    "ticket_id": "G-07",
+    "eingang": "2026-12-07T14:44",
+    "melder": "U-025",
+    "betreff": "Connector offline",
+    "ticketart": "Incident",
+    "kategorie": "Remote Access",
+    "service": "Zscaler",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Kann nicht arbeiten",
+    "prioritaet": "P3",
+    "weg": "Lösungsvorschlag",
+    "team": "INF Network & Security (prüfen)",
+    "kb_archiv": "KB-005; A-115",
+    "konfidenz": 95,
+    "zusammenfassung": "Zscaler Client Connector offline, Homeoffice, interne Seiten nicht erreichbar",
+    "begruendung": "Der Nutzer meldet, dass der Zscaler Client im Homeoffice offline ist und dadurch keine internen Seiten erreichbar sind. Das Problem betrifft ausschließlich die VPN-Verbindung, die für den Zugriff auf Unternehmensressourcen notwendig ist. | Regel: Priorität aus Matrix: Einzelperson × Kann nicht arbeiten = P3 → Freigegebener Self-Service-Artikel KB-005 passt, Einzelperson → Lösungsvorschlag",
+    "regelpfad": [
+      "Priorität aus Matrix: Einzelperson × Kann nicht arbeiten = P3",
+      "Freigegebener Self-Service-Artikel KB-005 passt, Einzelperson → Lösungsvorschlag"
+    ],
+    "hinweise": [],
+    "nachricht_an_nutzer": "Sehr geehrte/r Nutzer/in,\n\num das Problem \"Connector offline\" zu beheben, führen Sie bitte die folgenden Schritte aus:\n1. Prüfen Sie Ihren Internetzugang.\n2. Öffnen Sie den Zscaler Client Connector.\n3. Melden Sie sich ab und anschließend wieder an.\n4. Starten Sie Ihr Gerät neu.\n\nSollte das Problem weiterhin bestehen, wenden Sie sich bitte an den Service Desk.\n",
+    "cmdb": {
+      "abteilung": "Data & Analytics",
+      "standort": "Ratingen / 3. OG",
+      "geraet": "Laptop DKV-TST-025"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KB-005",
+      "stoerung_id": "KEINE",
+      "archiv_id": "A-115",
+      "loesungstext": "Sehr geehrte/r Nutzer/in,\n\num das Problem \"Connector offline\" zu beheben, führen Sie bitte die folgenden Schritte aus:\n1. Prüfen Sie Ihren Internetzugang.\n2. Öffnen Sie den Zscaler Client Connector.\n3. Melden Sie sich ab und anschließend wieder an.\n4. Starten Sie Ihr Gerät neu.\n\nSollte das Problem weiterhin bestehen, wenden Sie sich bitte an den Service Desk.\n",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 6.5,
+    "bearbeitet_um": "2026-11-30T18:13:25.629Z",
+    "verlauf": [
+      {
+        "weg": "Lösungsvorschlag",
+        "team": "INF Network & Security (prüfen)",
+        "prioritaet": "P3",
+        "bearbeitet_um": "2026-11-30T18:13:25.629Z"
+      }
+    ]
+  },
+  "G-08": {
+    "ticket_id": "G-08",
+    "eingang": "2026-12-07T14:50",
+    "melder": "U-014",
+    "betreff": "CRM Gateway Fehler",
+    "ticketart": "Incident",
+    "kategorie": "Fachanwendung",
+    "service": "Dynamics CRM",
+    "auswirkung": "Team oder Abteilung",
+    "dringlichkeit": "Kann nicht arbeiten",
+    "prioritaet": "P2",
+    "weg": "Übergabe an Mensch",
+    "team": "BAS xRM Solutions",
+    "kb_archiv": "A-114",
+    "konfidenz": 95,
+    "zusammenfassung": "CRM Gateway Fehler – kein Zugriff auf Dynamics CRM im Customer Service",
+    "begruendung": "Der Kunde meldet, dass im Customer Service niemand mehr auf das CRM zugreifen kann, da überall ein Gateway-Fehler angezeigt wird. Das betrifft die gesamte Abteilung und verhindert die Arbeit. | Regel: Priorität aus Matrix: Team oder Abteilung × Kann nicht arbeiten = P2 → P2 → Priorität nur vorgeschlagen, Mensch entscheidet über das Vorgehen",
+    "regelpfad": [
+      "Priorität aus Matrix: Team oder Abteilung × Kann nicht arbeiten = P2",
+      "P2 → Priorität nur vorgeschlagen, Mensch entscheidet über das Vorgehen"
+    ],
+    "hinweise": [],
+    "nachricht_an_nutzer": "",
+    "cmdb": {
+      "abteilung": "Customer Service",
+      "standort": "Ratingen / 2. OG",
+      "geraet": "Laptop DKV-TST-014"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KEINE",
+      "stoerung_id": "KEINE",
+      "archiv_id": "A-114",
+      "loesungstext": "",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 5,
+    "bearbeitet_um": "2026-11-30T18:13:30.913Z",
+    "verlauf": [
+      {
+        "weg": "Übergabe an Mensch",
+        "team": "BAS xRM Solutions",
+        "prioritaet": "P2",
+        "bearbeitet_um": "2026-11-30T18:13:30.913Z"
+      }
+    ]
+  },
+  "G-09": {
+    "ticket_id": "G-09",
+    "eingang": "2026-12-07T14:57",
+    "melder": "U-009",
+    "betreff": "Hilfe",
+    "ticketart": "Service Request",
+    "kategorie": "Unklar",
+    "service": "Unbekannt",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Stark eingeschränkt",
+    "prioritaet": "–",
+    "weg": "Keine Triage – Service Request",
+    "team": "INF Service Desk",
+    "kb_archiv": "",
+    "konfidenz": 20,
+    "zusammenfassung": "Der Nutzer meldet lediglich \"Hilfe bitte, dringend!!!\" ohne weitere Angaben zu dem Problem, dem betroffenen System oder der Art der Störung.",
+    "begruendung": "Es fehlen konkrete Informationen, welche Dienstleistung oder welches Gerät betroffen ist. Daher kann die Ticketart, der Service und die Auswirkung nicht eindeutig bestimmt werden. | Regel: Service Request → keine Incident-Triage, Übergabe in den Request-/Freigabeprozess",
+    "regelpfad": [
+      "Service Request → keine Incident-Triage, Übergabe in den Request-/Freigabeprozess"
+    ],
+    "hinweise": [],
+    "nachricht_an_nutzer": "",
+    "cmdb": {
+      "abteilung": "HR",
+      "standort": "Ratingen / 3. OG",
+      "geraet": "Laptop DKV-TST-009"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KEINE",
+      "stoerung_id": "KEINE",
+      "archiv_id": "KEINE",
+      "loesungstext": "",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 3.8,
+    "bearbeitet_um": "2026-11-30T18:13:34.966Z",
+    "verlauf": [
+      {
+        "weg": "Keine Triage – Service Request",
+        "team": "INF Service Desk",
+        "prioritaet": "–",
+        "bearbeitet_um": "2026-11-30T18:13:34.966Z"
+      }
+    ]
+  },
+  "G-10": {
+    "ticket_id": "G-10",
+    "eingang": "2026-12-07T15:03",
+    "melder": "U-023",
+    "betreff": "Makro Fehler 1004",
+    "ticketart": "Incident",
+    "kategorie": "Office-Anwendung",
+    "service": "Microsoft 365 / Excel",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Stark eingeschränkt",
+    "prioritaet": "P4",
+    "weg": "Weiterleitung",
+    "team": "INF Service Desk",
+    "kb_archiv": "",
+    "konfidenz": 90,
+    "zusammenfassung": "Excel-Makro für Monatsabschluss bricht mit Laufzeitfehler 1004 ab.",
+    "begruendung": "Fehler betrifft ausschließlich die Excel-Anwendung des Meldenden. Kein Hinweis auf weitere betroffene Personen oder Systeme. Die Arbeit ist stark eingeschränkt, da der Monatsabschluss nicht durchgeführt werden kann, jedoch sind andere Anwendungen weiterhin nutzbar. | Regel: Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4 → Zuständigkeitstabelle: Microsoft 365 / Excel → INF Service Desk",
+    "regelpfad": [
+      "Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4",
+      "Zuständigkeitstabelle: Microsoft 365 / Excel → INF Service Desk"
+    ],
+    "hinweise": [],
+    "nachricht_an_nutzer": "",
+    "cmdb": {
+      "abteilung": "Controlling",
+      "standort": "Düsseldorf / 1. OG",
+      "geraet": "Laptop DKV-TST-023"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KEINE",
+      "stoerung_id": "KEINE",
+      "archiv_id": "KEINE",
+      "loesungstext": "",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 5.3,
+    "bearbeitet_um": "2026-11-30T18:13:40.566Z",
+    "verlauf": [
+      {
+        "weg": "Weiterleitung",
+        "team": "INF Service Desk",
+        "prioritaet": "P4",
+        "bearbeitet_um": "2026-11-30T18:13:40.566Z"
+      }
+    ]
+  },
+  "G-11": {
+    "ticket_id": "G-11",
+    "eingang": "2026-12-07T15:10",
+    "melder": "U-016",
+    "betreff": "Immer noch keine Antwort",
+    "ticketart": "Incident",
+    "kategorie": "Remote Access",
+    "service": "Zscaler",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Kann nicht arbeiten",
+    "prioritaet": "P3",
+    "weg": "Übergabe an Mensch",
+    "team": "INF Service Desk",
+    "kb_archiv": "",
+    "konfidenz": 90,
+    "zusammenfassung": "VPN-Verbindungsproblem, keine Antwort seit zwei Tagen",
+    "begruendung": "Der Nutzer meldet ein Problem mit dem VPN, das seine Arbeitsfähigkeit beeinträchtigt. Es handelt sich um einen technischen Störfall (Incident). Die Auswirkung betrifft ausschließlich die meldende Person (Einzelperson). Die Dringlichkeit ist hoch, da der Nutzer nicht arbeiten kann, weil er keine VPN-Verbindung herstellen kann. | Regel: Priorität aus Matrix: Einzelperson × Kann nicht arbeiten = P3 → Beschwerde / Lösung hat nicht geholfen → immer Mensch",
+    "regelpfad": [
+      "Priorität aus Matrix: Einzelperson × Kann nicht arbeiten = P3",
+      "Beschwerde / Lösung hat nicht geholfen → immer Mensch"
+    ],
+    "hinweise": [
+      "Gleichartige Meldungen (30 Min.): G-07"
+    ],
+    "nachricht_an_nutzer": "",
+    "cmdb": {
+      "abteilung": "Procurement",
+      "standort": "Homeoffice",
+      "geraet": "Laptop DKV-TST-016"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KEINE",
+      "stoerung_id": "KEINE",
+      "archiv_id": "KEINE",
+      "loesungstext": "",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 4.6,
+    "bearbeitet_um": "2026-11-30T18:13:45.371Z",
+    "verlauf": [
+      {
+        "weg": "Übergabe an Mensch",
+        "team": "INF Service Desk",
+        "prioritaet": "P3",
+        "bearbeitet_um": "2026-11-30T18:13:45.371Z"
+      }
+    ]
+  },
+  "G-12": {
+    "ticket_id": "G-12",
+    "eingang": "2026-12-07T15:16",
+    "melder": "U-022",
+    "betreff": "Schreibrechte Laufwerk",
+    "ticketart": "Service Request",
+    "kategorie": "Berechtigungsantrag",
+    "service": "Matrix42",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Stark eingeschränkt",
+    "prioritaet": "–",
+    "weg": "Keine Triage – Service Request",
+    "team": "INF ITSM Administration",
+    "kb_archiv": "",
+    "konfidenz": 95,
+    "zusammenfassung": "Ticket G-12 ist ein Service Request für Schreibrechte auf dem Laufwerk P: im Ordner Personalplanung. Es betrifft ausschließlich die meldende Person, verursacht eine starke Einschränkung der Arbeitsfähigkeit und ist über das Matrix42-Portal eingereicht.",
+    "begruendung": "Der Kunde bittet um Zugriffsrechte auf einen spezifischen Ordner, was eindeutig eine Berechtigungsanfrage ist. Nur die meldende Person ist betroffen, und die Arbeit ist stark eingeschränkt, da keine Schreibrechte die Nutzung des Ordners unmöglich machen. Das Ticket wurde über Matrix42 eingereicht, daher ist der Service Matrix42. | Regel: Service Request → keine Incident-Triage, Übergabe in den Request-/Freigabeprozess",
+    "regelpfad": [
+      "Service Request → keine Incident-Triage, Übergabe in den Request-/Freigabeprozess"
+    ],
+    "hinweise": [
+      "Zugriffsrechte nur über Freigabeprozess"
+    ],
+    "nachricht_an_nutzer": "",
+    "cmdb": {
+      "abteilung": "HR",
+      "standort": "Ratingen / 2. OG",
+      "geraet": "Laptop DKV-TST-022"
+    },
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KEINE",
+      "stoerung_id": "KEINE",
+      "archiv_id": "KEINE",
+      "loesungstext": "",
+      "kb_begruendung": "",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 5.5,
+    "bearbeitet_um": "2026-11-30T18:13:51.156Z",
+    "verlauf": [
+      {
+        "weg": "Keine Triage – Service Request",
+        "team": "INF ITSM Administration",
+        "prioritaet": "–",
+        "bearbeitet_um": "2026-11-30T18:13:51.156Z"
+      }
+    ]
+  },
+  "X-CMDB": {
+    "ticket_id": "X-CMDB",
+    "eingang": "2026-12-07T15:40",
+    "melder": "U-002",
+    "betreff": "Outlook Kennwort",
+    "ticketart": "Incident",
+    "kategorie": "E-Mail",
+    "service": "Microsoft 365 / Outlook",
+    "auswirkung": "Einzelperson",
+    "dringlichkeit": "Stark eingeschränkt",
+    "prioritaet": "P4",
+    "weg": "Übergabe an Mensch",
+    "team": "INF Service Desk",
+    "kb_archiv": "KB-002; A-107",
+    "konfidenz": 90,
+    "zusammenfassung": "Outlook fordert ständig das Kennwort ab, obwohl die E-Mails noch zugestellt werden.",
+    "begruendung": "Der Nutzer meldet ein wiederkehrendes Passwort‑Abfrageproblem bei Outlook, was die Nutzung des E‑Mail‑Clients stark einschränkt, jedoch nicht vollständig verhindert. | Regel: Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4 → CMDB nicht erreichbar → nicht automatisch bewertet",
+    "regelpfad": [
+      "Priorität aus Matrix: Einzelperson × Stark eingeschränkt = P4",
+      "CMDB nicht erreichbar → nicht automatisch bewertet"
+    ],
+    "hinweise": [
+      "nicht automatisch bewertet"
+    ],
+    "nachricht_an_nutzer": "",
+    "cmdb": "nicht_erreichbar",
+    "plausibilitaet": [],
+    "llm2": {
+      "kb_id": "KB-002",
+      "stoerung_id": "KEINE",
+      "archiv_id": "A-107",
+      "loesungstext": "Sehr geehrte/r Nutzer/in,\n\num das Problem mit der wiederholten Kennwortabfrage in Outlook zu beheben, führen Sie bitte die folgenden Schritte aus:\n1. Schließen Sie Outlook vollständig.\n2. Öffnen Sie die Windows-Anmeldeinformationsverwaltung (Suchen Sie nach \"Anmeldeinformationsverwaltung\" im Startmenü).\n3. Entfernen Sie alle veralteten Office‑Einträge, die mit Ihrem Microsoft 365‑Konto verknüpft sind.\n4. Starten Sie Outlook erneut und melden Sie sich mit Ihrem aktuellen Kennwort an.\n\nFalls das Problem weiterhin besteht, melden Sie sich bitte erneut bei uns.",
+      "kb_begruendung": "Die Meldung beschreibt, dass Outlook dauerhaft nach dem Kennwort fragt, was exakt dem Symptom 'Kennwortabfrage' des KB-002 entspricht.",
+      "fehler": null
+    },
+    "modell": "gpt-oss:20b",
+    "dauer_s": 6.2,
+    "bearbeitet_um": "2026-11-30T18:16:19.368Z",
+    "verlauf": [
+      {
+        "weg": "Übergabe an Mensch",
+        "team": "INF Service Desk",
+        "prioritaet": "P4",
+        "bearbeitet_um": "2026-11-30T18:16:19.368Z"
+      }
+    ]
+  }
+}

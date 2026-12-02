@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident-Triage-Agent · Prototyp</title>
+<link rel="stylesheet" href="/stil.css">
+<style>
+  .kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; margin-top: 10px; }
+  .kacheln a { text-decoration: none; color: inherit; }
+  .kacheln .karte { height: 100%; transition: border-color .15s; }
+  .kacheln .karte:hover { border-color: var(--petrol); }
+  .kacheln h2 { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header><div><div class="kicker">Prototyp · lokal</div><h1>Incident-Triage-Agent</h1></div>
+<nav><a href="/portal">Self-Service-Portal</a><a href="/servicedesk">Service Desk</a><a href="/api">API</a></nav></header>
+<main>
+  <div class="kacheln">
+    <a href="/portal"><div class="karte"><h2>Self-Service-Portal</h2>
+      <p>Für Mitarbeitende: Störung melden, Lösungsvorschläge des Agenten lesen und Rückfragen beantworten.</p>
+      <span class="chip petrol">/portal</span></div></a>
+    <a href="/servicedesk"><div class="karte"><h2>Service Desk</h2>
+      <p>Für Service-Desk-Mitarbeitende: Einordnung, Begründung und Regelpfad des Agenten prüfen, übernehmen oder korrigieren.</p>
+      <span class="chip petrol">/servicedesk</span></div></a>
+    <a href="/api"><div class="karte"><h2>API</h2>
+      <p>JSON-Schnittstelle, die beide Oberflächen nutzen – z. B. für eigene Auswertungen.</p>
+      <span class="chip petrol">/api</span></div></a>
+  </div>
+  <p class="hinweis" style="margin-top:22px">Alle Daten sind fiktiv (Mock-Daten). Tickets werden an den n8n-Workflow geschickt und lokal mit gpt-oss:20b bewertet.</p>
+</main>
+</body>
+</html>

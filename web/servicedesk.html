@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service Desk · Triage-Agent</title>
+<link rel="stylesheet" href="/stil.css">
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+  .kpi { background: #fff; border: 1px solid var(--linie); border-radius: 10px; padding: 12px 16px; }
+  .kpi .zahl { font-size: 28px; font-weight: 700; color: var(--petrol); }
+  .kpi.betont { background: var(--petrol); border-color: var(--petrol); }
+  .kpi.betont .zahl, .kpi.betont .hinweis { color: #fff; }
+  .raster { grid-template-columns: minmax(420px, 1fr) minmax(460px, 1.1fr); align-items: start; }
+  @media (max-width: 1100px) { .raster { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button { background: var(--hell); color: var(--dunkel); border: 1px solid var(--linie); padding: 6px 12px; }
+  .tabs button.aktiv { background: var(--dunkel); color: #fff; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; }
+  th { background: var(--dunkel); color: #fff; text-align: left; font-size: 13px; padding: 8px 10px; }
+  td { padding: 8px 10px; border-top: 1px solid var(--linie); font-size: 14px; vertical-align: top; }
+  tr.zeile { cursor: pointer; } tr.zeile:hover td { background: var(--hell); } tr.gewaehlt td { background: #dcefeb; }
+  .felder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .feld { background: var(--hell); border-radius: 8px; padding: 8px 10px; }
+  .feld .n { font-size: 12px; color: var(--grau); } .feld .w { font-weight: 700; color: var(--dunkel); }
+  ol.pfad { margin: 0; padding-left: 20px; } ol.pfad li { margin: 4px 0; }
+  .box { border: 1px solid var(--linie); border-radius: 8px; padding: 10px 12px; margin: 6px 0; background: #fff; }
+  .box.sand { background: var(--sand); border-color: #ecd3bd; }
+  .zitat { border-left: 3px solid var(--mint); padding: 4px 12px; color: var(--text); background: #fbfdfc; }
+  .entscheidung { background: var(--hell); border-radius: 10px; padding: 14px; margin-top: 18px; }
+  .entscheidung .drei { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #detail { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+</style>
+</head>
+<body>
+<header><div><div class="kicker">IT-Service-Desk · Infrastructure Services</div><h1>Triage-Agent – Vorschläge prüfen</h1></div>
+<nav><a href="/">Start</a><a href="/portal">Portal</a><a href="/servicedesk" class="aktiv">Service Desk</a><a href="/api">API</a></nav></header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="raster">
+    <section>
+      <div class="tabs" id="tabs">
+        <button data-q="mensch" class="aktiv">Braucht Menschen</button>
+        <button data-q="">Alle</button>
+        <button data-q="automatisch">Automatisch bearbeitet</button>
+        <button data-q="erledigt">Geprüft</button>
+      </div>
+      <div id="liste"></div>
+    </section>
+    <section class="karte" id="detail"><div class="leer">Ticket links auswählen, um die Einschätzung des Agenten zu sehen.</div></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const api = async (pfad, daten) => {
+  const r = await fetch(pfad, daten ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten) } : {});
+  const j = await r.json(); if (!r.ok) throw new Error(j.fehler || r.status); return j;
+};
+const zeit = iso => iso ? new Date(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+let queue = "mensch", gewaehlt = null, stamm = null, letzteDetail = "";
+
+function wegChip(weg) {
+  if (!weg) return "";
+  const kl = weg === "Sicherheitseskalation" ? "rot" : weg === "Übergabe an Mensch" ? "orange" : weg === "Lösungsvorschlag" ? "petrol" : "";
+  return `<span class="chip ${kl}">${esc(weg.replace("Keine Triage – ", ""))}</span>`;
+}
+function prioChip(p) {
+  if (!p || p === "–") return `<span class="hinweis">–</span>`;
+  return `<span class="chip ${p === "P1" || p === "P2" ? "rot" : ""}">${esc(p)}</span>`;
+}
+
+async function ladeKpis() {
+  const k = await api("/api/kennzahlen");
+  const kpi = (z, t, betont) => `<div class="kpi ${betont ? "betont" : ""}"><div class="zahl">${z ?? "–"}</div><div class="hinweis">${t}</div></div>`;
+  $("kpis").innerHTML = kpi(k.tickets, "Tickets gesamt") + kpi(k.braucht_menschen, "brauchen einen Menschen", true)
+    + kpi(k.automatisch, "vom Agenten selbst bearbeitet") + kpi(k.korrekturquote == null ? "–" : k.korrekturquote + " %", `Korrekturquote (${k.korrigiert} von ${k.gepruefte_vorschlaege} geprüften)`)
+    + kpi(k.sekunden_pro_ticket == null ? "–" : k.sekunden_pro_ticket + " s", "Ø Bewertungszeit des Agenten");
+}
+
+async function ladeListe() {
+  const { tickets } = await api(`/api/tickets${queue ? "?queue=" + queue : ""}`);
+  if (!tickets.length) { $("liste").innerHTML = `<div class="karte leer">Keine Tickets in dieser Ansicht.</div>`; return; }
+  $("liste").innerHTML = `<table><thead><tr><th>Ticket</th><th>Betreff</th><th>Weg</th><th>Prio</th><th>Team</th><th>Status</th></tr></thead><tbody>`
+    + tickets.map(t => `<tr class="zeile ${t.ticket_id === gewaehlt ? "gewaehlt" : ""}" onclick="waehle('${t.ticket_id}')">
+      <td><b>${t.ticket_id}</b><div class="hinweis">${zeit(t.angelegt || t.eingang)}</div></td>
+      <td>${esc(t.betreff)}</td><td>${t.agent_status === "in_bewertung" ? `<span class="chip grau lade">bewertet</span>` : wegChip(t.weg)}</td>
+      <td>${prioChip(t.prioritaet)}</td><td>${esc(t.team || "")}</td><td class="hinweis">${esc(t.status)}</td></tr>`).join("")
+    + `</tbody></table>`;
+}
+
+async function waehle(id) { gewaehlt = id; letzteDetail = ""; await ladeDetail(); ladeListe(); }
+
+async function ladeDetail() {
+  if (!gewaehlt) return;
+  const t = await api(`/api/tickets/${gewaehlt}`);
+  const sig = JSON.stringify([t.agent_status, t.weg, t.entscheidung, (t.nachrichten || []).length, t.nicht_geholfen]);
+  if (sig === letzteDetail) return;  // nur neu zeichnen, wenn sich etwas geändert hat (Eingaben bleiben erhalten)
+  letzteDetail = sig;
+  const f = (n, w) => `<div class="feld"><div class="n">${n}</div><div class="w">${w ?? "–"}</div></div>`;
+  const cmdb = typeof t.cmdb === "object" && t.cmdb ? `${esc(t.cmdb.abteilung)} · ${esc(t.cmdb.standort)} · ${esc(t.cmdb.geraet)}` : esc(t.cmdb || "–");
+  let h = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">${t.ticket_id} · ${esc(t.betreff)}</h2>${wegChip(t.weg)}</div>
+    <p class="hinweis">${esc(t.melder_name)} (${esc(t.melder)}) · ${cmdb} · ${zeit(t.angelegt || t.eingang)}</p>
+    <div class="zitat">${esc(t.beschreibung || "")}</div>`;
+  if (t.agent_status === "in_bewertung") h += `<p class="lade">Agent bewertet das Ticket</p>`;
+  if (t.agent_status === "fehler") h += `<div class="box sand"><b>Nicht automatisch bewertet.</b> ${esc(t.agent_fehler || "")}</div>`;
+  if (t.weg) {
+    h += `<h3>Einschätzung des Agenten</h3><div class="felder">
+      ${f("Ticketart", esc(t.ticketart))}${f("Kategorie", esc(t.kategorie))}${f("Service", esc(t.service))}
+      ${f("Auswirkung", esc(t.auswirkung))}${f("Dringlichkeit", esc(t.dringlichkeit))}${f("Priorität", prioChip(t.prioritaet))}
+      ${f("Weg", esc(t.weg))}${f("Team", esc(t.team))}${f("Selbsteinschätzung", t.konfidenz != null ? t.konfidenz + " / 100" : "–")}</div>`;
+    if (t.zusammenfassung) h += `<h3>Zusammenfassung</h3><div>${esc(t.zusammenfassung)}</div>`;
+    const begr = String(t.begruendung || "").split(" | Regel:")[0];
+    h += `<h3>Begründung des Sprachmodells</h3><div class="zitat">${esc(begr)}</div>`;
+    if ((t.regelpfad || []).length) h += `<h3>Regelpfad</h3><ol class="pfad">${t.regelpfad.map(r => `<li>${esc(r)}</li>`).join("")}</ol>`;
+    if ((t.hinweise || []).length) h += `<h3>Hinweise</h3>${t.hinweise.map(x => `<div class="box sand">${esc(x)}</div>`).join("")}`;
+    const d = t.details || {};
+    if ((d.kb || []).length) h += `<h3>Knowledge Base</h3>` + d.kb.map(a => `<div class="box"><b>${a["KB-ID"]} · ${esc(a.Titel)}</b>
+      <span class="chip ${a.Status === "freigegeben" ? "" : "orange"}">${esc(a.Status)}</span><div class="hinweis" style="white-space:pre-wrap;margin-top:6px">${esc(a["Lösungsschritte"])}</div></div>`).join("");
+    if ((d.stoerungen || []).length) h += `<h3>Bekannte Störung</h3>` + d.stoerungen.map(s => `<div class="box sand"><b>${s.ID} · ${esc(s.Betreff)}</b><div class="hinweis">${esc(s["Betroffene (Anzahl oder Bereich)"])} · seit ${esc(s["Seit (Uhrzeit)"])} · ${esc(s.Status)}</div></div>`).join("");
+    if ((d.archiv || []).length) h += `<h3>Ähnliches gelöstes Ticket</h3>` + d.archiv.map(a => `<div class="box"><b>${a["Archiv-ID"]} · ${esc(a.Betreff)}</b><div class="hinweis">Lösung: ${esc(a["Lösung (kurz)"])} · Ursache: ${esc(a.Ursache)}</div></div>`).join("");
+  }
+  if ((t.nachrichten || []).length) h += `<h3>Kommunikation mit dem Nutzer</h3>` + t.nachrichten.map(m =>
+    `<div class="blase ${m.von === "Nutzer" ? "nutzer" : m.von === "Agent" ? "agent" : "sd"}"><div class="wer">${esc(m.von)} · ${zeit(m.zeit)}</div>${esc(m.text)}</div>`).join("");
+  if ((t.benachrichtigungen || []).length) h += `<h3>Benachrichtigungen</h3>` + t.benachrichtigungen.map(b => `<div class="box"><b>${esc(b.an)}</b>: ${esc(b.betreff)}</div>`).join("");
+
+  if (t.entscheidung) {
+    const e = t.entscheidung;
+    const was = { uebernehmen: "Vorschlag übernommen", korrigieren: "Korrigiert", schliessen: "Geschlossen" }[e.aktion];
+    h += `<div class="entscheidung"><b>${was}</b> · ${zeit(e.zeit)}${e.vorher ? `<div class="hinweis">vorher: ${esc(e.vorher.weg)} · ${esc(e.vorher.prioritaet)} · ${esc(e.vorher.team)}</div>` : ""}${e.kommentar ? `<div>${esc(e.kommentar)}</div>` : ""}</div>`;
+  } else if (t.weg || t.agent_status === "fehler") {
+    const opt = (liste, wert) => liste.map(x => `<option ${x === wert ? "selected" : ""}>${esc(x)}</option>`).join("");
+    h += `<div class="entscheidung"><b>Entscheidung Service Desk</b>
+      <div class="drei"><div><label>Weg</label><select id="e-weg">${opt(stamm.wege, t.weg)}</select></div>
+      <div><label>Priorität</label><select id="e-prio">${opt(stamm.prioritaeten, t.prioritaet)}</select></div>
+      <div><label>Team</label><select id="e-team">${opt(stamm.teams, t.team)}</select></div></div>
+      <label>Kommentar (geht an den Nutzer)</label><textarea id="e-kom" style="min-height:60px"></textarea>
+      <div class="knopfreihe"><button onclick="entscheiden('uebernehmen')">Vorschlag übernehmen</button>
+      <button class="warn" onclick="entscheiden('korrigieren')">Korrektur speichern</button>
+      <button class="zweit" onclick="entscheiden('schliessen')">Ticket schließen</button></div></div>`;
+  }
+  $("detail").innerHTML = h;
+}
+
+async function entscheiden(aktion) {
+  const daten = { aktion, kommentar: $("e-kom").value.trim() };
+  if (aktion === "korrigieren") Object.assign(daten, { weg: $("e-weg").value, prioritaet: $("e-prio").value, team: $("e-team").value });
+  await api(`/api/tickets/${gewaehlt}/entscheidung`, daten);
+  letzteDetail = ""; ladeDetail(); ladeListe(); ladeKpis();
+}
+
+$("tabs").onclick = e => {
+  if (e.target.tagName !== "BUTTON") return;
+  [...$("tabs").children].forEach(b => b.classList.toggle("aktiv", b === e.target));
+  queue = e.target.dataset.q; ladeListe();
+};
+(async () => {
+  stamm = await api("/api/stammdaten");
+  ladeKpis(); ladeListe();
+  setInterval(() => { ladeKpis(); ladeListe(); ladeDetail(); }, 4000);
+})();
+</script>
+</body>
+</html>

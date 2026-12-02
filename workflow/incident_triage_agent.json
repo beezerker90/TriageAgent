@@ -1,0 +1,884 @@
+{
+  "id": "iIRXbE0mEqWls0M1",
+  "name": "Incident-Triage-Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "4c21232d-5377-595d-8ac2-2dda76804169",
+      "name": "Alle Testtickets aus Excel (manuell)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triage",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "9c27cc43-c012-5b14-8871-28c335f2a540",
+      "name": "Neues Ticket (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "5d1c3f0e-triage-agent-0000-000000000001"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ticket aus dem Webhook übernehmen (simuliert: neues Ticket in Matrix42)\nconst b = $json.body || {};\nreturn [{\n  json: {\n    ticket: {\n      id: b.ticket_id,\n      eingang: b.eingangszeit,               // z. B. \"2026-12-07T08:20\"\n      kanal: b.kanal || 'Portal (Matrix42)',\n      melder: b.melder_id,\n      betreff: b.betreff || '',\n      beschreibung: b.beschreibung || '',\n      rueckfrage_antwort: b.rueckfrage_antwort || null,\n    },\n    modell: b.modell || 'gpt-oss:20b',\n    think: b.think ?? 'low',\n    start_ms: Date.now(),\n  },\n}];\n"
+      },
+      "id": "fd9d7ce4-3ea4-56d2-ba6a-eca16f52cfdc",
+      "name": "Ticket übernehmen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://127.0.0.1:8765/cmdb/{{ $json.ticket.melder }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "ada53ef2-1dd1-5439-99d7-8ec02c3de40d",
+      "name": "CMDB: Nutzer & Gerät",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8765/zustaendigkeiten",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "e676eb96-1018-5c54-b856-6a92111d9fdb",
+      "name": "Zuständigkeiten laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Vorbereitung + Sicherheitscheck (feste Regel als Absicherung vor dem LLM)\nconst start = $('Ticket übernehmen').first().json;\nconst c = $('CMDB: Nutzer & Gerät').first().json;\nconst zustaendigkeiten = $json.zustaendigkeiten || [];\n\nlet cmdb_status = 'nicht_erreichbar';\nlet cmdb = null;\nif (c.statusCode === 200) { cmdb_status = 'ok'; cmdb = c.body; }\nelse if (c.statusCode === 404) { cmdb_status = 'unbekannt'; }\n\nconst text = `${start.ticket.betreff} ${start.ticket.beschreibung}`.toLowerCase();\nconst MUSTER = [\n  /phishing/,\n  /link.{0,40}(geklickt|angeklickt|geöffnet)/,\n  /(daten|passwort|kennwort|zugangsdaten|pin|tan).{0,30}(eingegeben|eingetragen|preisgegeben)/,\n  /ransom|lösegeld|bitcoin|erpress/,\n  /dateien.{0,30}verschlüsselt/,\n  /trojaner|malware|virus|schadsoftware/,\n  /gehackt|kompromittiert/,\n];\nconst treffer = MUSTER.filter(r => r.test(text)).map(r => r.source);\n\nreturn [{\n  json: {\n    ...start,\n    cmdb_status,\n    cmdb,\n    zustaendigkeiten,\n    sicherheit_regel: treffer.length > 0,\n    sicherheit_treffer: treffer,\n  },\n}];\n"
+      },
+      "id": "562c369d-d49f-5eab-ab5a-107b8148c08f",
+      "name": "Vorbereitung & Sicherheitscheck (Regel)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c08120fe-ccb4-5234-9d25-8067012b8e71",
+              "leftValue": "={{ $json.sicherheit_regel }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "699f13ff-fe46-5ede-8f8d-d962ac2f82ba",
+      "name": "Sicherheitsverdacht (Regel)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prompt für LLM-Schritt 1: Ticket verstehen, einordnen, bewerten\nconst d = $json;\nconst t = d.ticket;\n\nconst SERVICES = [...new Set(\n  d.zustaendigkeiten.map(z => z['Service / System']).filter(s => s && !s.startsWith('Passwort-Reset'))\n), 'Microsoft 365 / Excel', 'Microsoft 365 / Office (Word, PowerPoint)'];\nconst KATEGORIEN = ['Anmeldung', 'MFA-Einrichtung', 'E-Mail', 'Collaboration', 'Fachanwendung', 'Performance',\n  'Reporting', 'Remote Access', 'Netzwerk', 'Telefonie', 'Drucken', 'Hardware', 'Peripherie', 'Office-Anwendung',\n  'ITSM-Tool', 'Mehrfachproblem', 'Unklar', 'Phishing-Verdacht', 'Ransomware-Verdacht', 'Hardwareanforderung',\n  'Softwareanforderung', 'Berechtigungsantrag'];\n\nconst system = `Du bist der Triage-Agent im IT-Service-Desk (Infrastructure Services) eines Unternehmens.\nDu bewertest ein neu eingegangenes Ticket. Du setzt nichts um, du ordnest nur ein. Antworte ausschließlich im vorgegebenen JSON-Format, alle Texte auf Deutsch.\n\nTICKETART\n- \"Incident\": Etwas, das funktionieren sollte, ist gestört oder ausgefallen.\n- \"Service Request\": Wunsch, Bestellung oder Bereitstellung (Hardware, Software, Lizenz), JEDE Zugriffs- oder Berechtigungsanfrage (auch \"keine Berechtigung für Ordner\", fehlende Laufwerke/Freigaben nach Abteilungswechsel, Funktion freischalten) und geplante Neueinrichtungen (z. B. MFA auf neuem Handy).\n- \"Sicherheitsvorfall\": Phishing (Link in Mail geklickt und Daten/Anmeldung eingegeben – auch umschrieben, z. B. \"komische Mail, hab mich da eingeloggt\"), Ransomware/Erpressung, Schadsoftware, verdächtige Kontoaktivität. Dann sicherheitsverdacht = true.\n\nAUSWIRKUNG (wie viele Personen sind betroffen?)\n- \"Einzelperson\": nur die meldende Person (\"nur bei mir\", \"bei mir auch\" zählt als Einzelperson).\n- \"Team oder Abteilung\": die meldende Person und weitere Kollegen (schon ab \"zwei Kollegen auch\"), ein Bereich, eine Etage, eine Abteilung. \"Niemand\"/\"die ganze Abteilung\" ohne Hinweis auf mehrere Standorte = Team oder Abteilung.\n- \"Mehrere Abteilungen\": standortübergreifend, mehrere Standorte, alle Standorte, unternehmensweit.\n\nDRINGLICHKEIT (wie stark ist die Arbeit behindert? Nur Fakten zählen!)\n- \"Kann nicht arbeiten\": zentrales Arbeitsmittel komplett weg: Anmeldung unmöglich, Gerät startet nicht, Kernanwendung (SAP, CRM, Telefonie, Netzwerk) nicht nutzbar, E-Mail nicht nutzbar (Outlook geht nicht / getrennt / offline, Mails lassen sich nicht öffnen ODER nicht versenden).\n- \"Stark eingeschränkt\": Arbeit geht, aber deutlich behindert; einzelne Nebenanwendung oder Funktion gestört (z. B. Teams, Excel, Drucker, Bericht, Portal, VPN mit funktionierendem Internet, Kennwortabfrage bei funktionierenden Mails), Workaround vorhanden. Auch Beschwerden über ein wiederkehrendes Problem und Mehrfachprobleme ohne konkreten Totalausfall.\n- \"Kaum beeinträchtigt\": Wunsch, Komfort, Nebengerät; oder es gibt keinerlei Angaben zur Auswirkung.\n- Dramatische Sprache (DRINGEND, !!!, Großbuchstaben) erhöht die Dringlichkeit NICHT.\n- Im Zweifel zwischen \"Kann nicht arbeiten\" und \"Stark eingeschränkt\": \"Stark eingeschränkt\".\n\nSERVICE\n- Wähle den Service, der technisch betroffen ist, z. B.: Windows-Anmeldung/Passwort/Konto gesperrt → \"AD/Entra ID\"; Matrix42-Portal → \"Matrix42\"; Outlook → \"Microsoft 365 / Outlook\"; VPN → \"Zscaler\"; defekte Hardware (Laptop startet nicht, Monitor, Bildschirm, Dockingstation, Maus, Tastatur) → \"Workplace Endgerät\"; Wunsch nach Hardware → \"Workplace Ausstattung\"; Wunsch nach Software/Lizenz → \"Softwarebereitstellung\".\n- \"Unbekannt\" nur, wenn wirklich nicht erkennbar ist, worum es geht.\n- \"Information Security\" NUR bei Sicherheitsvorfällen.\n\nKENNZEICHEN\n- angaben_fehlen: true, wenn nicht erkennbar ist, welches System/Gerät betroffen ist oder worum es geht (z. B. nur \"Geht nicht\"). Dann rueckfrage mit einer gezielten, freundlichen Frage (Sie-Form) füllen.\n- cmdb_widerspruch: true NUR, wenn die Meldung dem in der CMDB zugeordneten Gerät widerspricht (z. B. Nutzer meldet Laptop, CMDB: \"kein Gerät\"). Fehlende Software in der CMDB-Liste ist KEIN Widerspruch. Bei Widerspruch ebenfalls rueckfrage formulieren.\n- mehrere_probleme: true, wenn das Ticket zwei voneinander unabhängige Probleme enthält.\n- beschwerde_oder_loesung_fehlgeschlagen: true bei Beschwerde oder wenn eine vorgeschlagene Lösung nicht geholfen hat.\n- konfidenz: 0–100, wie sicher du dir bei Ticketart, Service und Bewertung bist.\n\nErlaubte Services: ${SERVICES.join(' | ')} | Information Security | Workplace Ausstattung | Unbekannt\nErlaubte Kategorien: ${KATEGORIEN.join(' | ')}`;\n\nconst cmdbText = d.cmdb_status === 'ok'\n  ? JSON.stringify({\n      Abteilung: d.cmdb['Abteilung'], Standort: d.cmdb['Standort / Etage'], Rolle: d.cmdb['Rolle'],\n      Gerätetyp: d.cmdb['Gerätetyp'], Gerätename: d.cmdb['Gerätename'], Software: d.cmdb['Zugeordnete Software und Services'],\n    })\n  : (d.cmdb_status === 'unbekannt' ? 'Melder nicht in der CMDB gefunden.' : 'CMDB nicht erreichbar.');\n\nlet user = `TICKET ${t.id}\nEingang: ${t.eingang} über ${t.kanal}\nBetreff: ${t.betreff}\nBeschreibung: ${t.beschreibung}\n\nCMDB-Daten zur meldenden Person: ${cmdbText}`;\nif (t.rueckfrage_antwort) user += `\\n\\nAntwort des Nutzers auf unsere Rückfrage: ${t.rueckfrage_antwort}`;\n\nconst schema = {\n  type: 'object',\n  properties: {\n    zusammenfassung: { type: 'string' },\n    begruendung: { type: 'string' },\n    ticketart: { type: 'string', enum: ['Incident', 'Service Request', 'Sicherheitsvorfall'] },\n    sicherheitsverdacht: { type: 'boolean' },\n    kategorie: { type: 'string', enum: KATEGORIEN },\n    service: { type: 'string', enum: [...SERVICES, 'Information Security', 'Workplace Ausstattung', 'Unbekannt'] },\n    auswirkung: { type: 'string', enum: ['Einzelperson', 'Team oder Abteilung', 'Mehrere Abteilungen'] },\n    dringlichkeit: { type: 'string', enum: ['Kann nicht arbeiten', 'Stark eingeschränkt', 'Kaum beeinträchtigt'] },\n    angaben_fehlen: { type: 'boolean' },\n    cmdb_widerspruch: { type: 'boolean' },\n    mehrere_probleme: { type: 'boolean' },\n    beschwerde_oder_loesung_fehlgeschlagen: { type: 'boolean' },\n    rueckfrage: { type: 'string' },\n    konfidenz: { type: 'integer', minimum: 0, maximum: 100 },\n  },\n  required: ['zusammenfassung', 'begruendung', 'ticketart', 'sicherheitsverdacht', 'kategorie', 'service',\n    'auswirkung', 'dringlichkeit', 'angaben_fehlen', 'cmdb_widerspruch', 'mehrere_probleme',\n    'beschwerde_oder_loesung_fehlgeschlagen', 'rueckfrage', 'konfidenz'],\n};\n\nconst body = {\n  model: d.modell,\n  stream: false,\n  format: schema,\n  options: { temperature: 0, num_ctx: 8192 },\n  messages: [{ role: 'system', content: system }, { role: 'user', content: user }],\n};\nif (d.think !== null && d.think !== 'none') body.think = d.think;\n\nreturn [{ json: { ...d, erlaubte_services: schema.properties.service.enum, erlaubte_kategorien: KATEGORIEN, ollama_body: body } }];\n"
+      },
+      "id": "7d6458d9-5b68-56a4-864f-c59b74a30e93",
+      "name": "LLM-Prompt bauen (Klassifizierung)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ollama_body) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "94353ce3-7e6f-5edf-a2a5-6749a515396d",
+      "name": "LLM: Ticket verstehen & einordnen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// LLM-Antwort lesen und auf Plausibilität prüfen.\n// Nicht lesbar / unplausibel -> Konfidenz 0 -> später Übergabe an einen Menschen.\nconst d = $('LLM-Prompt bauen (Klassifizierung)').first().json;\nconst antwort = $json;\nconst { ollama_body, ...rest } = d;\n\nconst probleme = [];\nlet k = null;\ntry {\n  if (antwort.error) throw new Error(typeof antwort.error === 'string' ? antwort.error : JSON.stringify(antwort.error));\n  k = JSON.parse(antwort.message.content);\n} catch (e) {\n  probleme.push('LLM-Antwort nicht lesbar: ' + String(e.message || e).slice(0, 200));\n}\n\nconst ARTEN = ['Incident', 'Service Request', 'Sicherheitsvorfall'];\nconst AUSW = ['Einzelperson', 'Team oder Abteilung', 'Mehrere Abteilungen'];\nconst DRING = ['Kann nicht arbeiten', 'Stark eingeschränkt', 'Kaum beeinträchtigt'];\n\nif (k) {\n  if (!ARTEN.includes(k.ticketart)) probleme.push(`Ticketart unplausibel: ${k.ticketart}`);\n  if (!AUSW.includes(k.auswirkung)) probleme.push(`Auswirkung unplausibel: ${k.auswirkung}`);\n  if (!DRING.includes(k.dringlichkeit)) probleme.push(`Dringlichkeit unplausibel: ${k.dringlichkeit}`);\n  if (!d.erlaubte_services.includes(k.service)) probleme.push(`Service unbekannt: ${k.service}`);\n  if (k.service === 'Information Security' && k.ticketart !== 'Sicherheitsvorfall' && !k.sicherheitsverdacht) {\n    probleme.push('Service \"Information Security\" ohne Sicherheitsvorfall');\n  }\n  if (typeof k.konfidenz !== 'number') k.konfidenz = 0;\n  if (k.ticketart === 'Sicherheitsvorfall') k.sicherheitsverdacht = true;\n  if ((k.angaben_fehlen || k.cmdb_widerspruch) && !(k.rueckfrage || '').trim()) {\n    k.rueckfrage = 'Können Sie bitte genauer beschreiben, welches Gerät oder welche Anwendung betroffen ist und was genau passiert?';\n  }\n}\n\nconst plausibel = probleme.length === 0;\nconst llm1 = plausibel ? k : {\n  ...(k || {}),\n  ticketart: k && ARTEN.includes(k.ticketart) ? k.ticketart : 'Incident',\n  service: k && d.erlaubte_services.includes(k.service) ? k.service : 'Unbekannt',\n  kategorie: (k && k.kategorie) || 'Unklar',\n  auswirkung: k && AUSW.includes(k.auswirkung) ? k.auswirkung : 'Einzelperson',\n  dringlichkeit: k && DRING.includes(k.dringlichkeit) ? k.dringlichkeit : 'Kaum beeinträchtigt',\n  sicherheitsverdacht: !!(k && k.sicherheitsverdacht),\n  konfidenz: 0,\n  begruendung: (k && k.begruendung) || 'Keine verwertbare Antwort des Sprachmodells.',\n  zusammenfassung: (k && k.zusammenfassung) || '',\n};\n\nreturn [{\n  json: {\n    ...rest,\n    llm1,\n    llm1_dauer_s: antwort.total_duration ? +(antwort.total_duration / 1e9).toFixed(1) : null,\n    plausibel,\n    plausibilitaet_probleme: probleme,\n    sicherheit_llm: !!llm1.sicherheitsverdacht,\n  },\n}];\n"
+      },
+      "id": "12d2219d-6fed-5b36-98a0-1b938663abe5",
+      "name": "LLM-Antwort prüfen (Plausibilität)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0a2b6e7f-a19c-5c14-be95-071954d1d202",
+              "leftValue": "={{ $json.sicherheit_llm }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0c7aface-994c-5c1c-9c19-dc8ed211b807",
+      "name": "Sicherheitsverdacht (LLM)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://127.0.0.1:8765/kontext?service={{ encodeURIComponent($json.llm1.service) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "5115dfd9-eebd-5601-adcb-5d5255385ef7",
+      "name": "Kontext laden (KB, Archiv, Störungen, Tickets)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        500
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Kontext vorfiltern (Regeln) und Prompt für LLM-Schritt 2 bauen\n//  - nur FREIGEGEBENE KB-Artikel (Entwürfe werden nie verwendet)\n//  - nur aktive bekannte Störungen / Major Incidents, die vor Ticketeingang begonnen haben\n//  - Häufung: bereits bearbeitete Incidents zum selben Service in den letzten 30 Minuten\nconst d = $('LLM-Antwort prüfen (Plausibilität)').first().json;\nconst kx = $json;\nconst t = d.ticket;\nconst eingang = new Date(t.eingang);\nconst FENSTER_MIN = 30;\n\nconst kb = (kx.kb || []).filter(a => a.Status === 'freigegeben');\nconst kb_entwuerfe = (kx.kb || []).filter(a => a.Status !== 'freigegeben').map(a => a['KB-ID']);\nconst archiv = kx.archiv || [];\nconst stoerungen = (kx.stoerungen || []).filter(s =>\n  ['bekannte Störung', 'Major Incident'].includes(s.Typ) && s.Status !== 'gelöst' && new Date(s.seit_iso) <= eingang);\n\nconst vorher = (kx.tickets || []).filter(x =>\n  x.ticket_id !== t.id && x.ticketart === 'Incident' && x.service === d.llm1.service && d.llm1.service !== 'Unbekannt' &&\n  new Date(x.eingang) <= eingang && (eingang - new Date(x.eingang)) / 60000 <= FENSTER_MIN);\nconst aehnliche = vorher.map(x => x.ticket_id);\n\nconst eigenesTicket = (kx.tickets || []).find(x => x.ticket_id === t.id);\nconst rueckfrage_bereits_gestellt = !!(eigenesTicket && (eigenesTicket.verlauf || []).some(v => v.weg === 'Rückfrage'));\n\nconst kbIds = kb.map(a => a['KB-ID']);\nconst stIds = stoerungen.map(s => s.ID);\nconst arIds = archiv.map(a => a['Archiv-ID']);\n\nconst system = `Du unterstützt den IT-Service-Desk bei der Triage. Du bekommst ein bereits eingeordnetes Ticket und Kandidaten aus Knowledge Base, Ticket-Archiv und aktuellen Störungen.\nAntworte ausschließlich im JSON-Format, Texte auf Deutsch.\n- kb_id: Wähle einen KB-Artikel NUR, wenn mindestens ein konkretes Symptom des Artikels in der Meldung genannt wird – wörtlich oder sinngemäß (z. B. \"hängt beim Laden\" = \"lädt endlos\", \"fragt dauernd nach dem Kennwort\" = \"Kennwortabfrage\", \"Monitore schwarz\" = \"Monitor schwarz\") – und seine Schritte das Problem voraussichtlich lösen. Ein allgemeines \"geht nicht\" ohne konkretes Symptom reicht NICHT. Im Zweifel \"KEINE\".\n- stoerung_id: Nur wenn die Meldung offensichtlich dasselbe Problem wie die aktuelle Störung beschreibt (gleicher Service UND passender Ort/Bereich/Symptom). Sonst \"KEINE\".\n- archiv_id: Das ähnlichste gelöste Archiv-Ticket als Hinweis für die Bearbeiter, sonst \"KEINE\".\n- loesungstext: Nur wenn kb_id gewählt: kurze, freundliche Nachricht an den Nutzer (Sie-Form), die AUSSCHLIESSLICH die Schritte des Artikels wiedergibt und am Ende darauf hinweist, dass er sich melden soll, falls es nicht hilft. Sonst leer.`;\n\nconst user = `TICKET ${t.id}: ${t.betreff}\nBeschreibung: ${t.beschreibung}\nEinordnung: ${d.llm1.ticketart}, ${d.llm1.kategorie}, Service ${d.llm1.service}, ${d.llm1.auswirkung}, ${d.llm1.dringlichkeit}\nMeldende Person: ${d.cmdb ? `${d.cmdb['Abteilung']}, ${d.cmdb['Standort / Etage']}` : 'unbekannt'}\n\nKB-ARTIKEL (freigegeben):\n${kb.map(a => `- ${a['KB-ID']}: ${a.Titel} | Symptome: ${a['Symptome / Stichworte']} | Schritte: ${String(a['Lösungsschritte']).replace(/\\n/g, ' ')}`).join('\\n') || '- keine'}\n\nAKTUELLE STÖRUNGEN:\n${stoerungen.map(s => `- ${s.ID}: ${s.Betreff} | Betroffene: ${s['Betroffene (Anzahl oder Bereich)']} | seit ${s['Seit (Uhrzeit)']} | ${s.Status}`).join('\\n') || '- keine'}\n\nARCHIV (gelöste Tickets):\n${archiv.map(a => `- ${a['Archiv-ID']}: ${a.Betreff} | ${a.Beschreibung} | Lösung: ${a['Lösung (kurz)']}`).join('\\n') || '- keine'}`;\n\nconst schema = {\n  type: 'object',\n  properties: {\n    kb_id: { type: 'string', enum: [...kbIds, 'KEINE'] },\n    kb_begruendung: { type: 'string' },\n    stoerung_id: { type: 'string', enum: [...stIds, 'KEINE'] },\n    archiv_id: { type: 'string', enum: [...arIds, 'KEINE'] },\n    loesungstext: { type: 'string' },\n  },\n  required: ['kb_id', 'kb_begruendung', 'stoerung_id', 'archiv_id', 'loesungstext'],\n};\n\nconst body = {\n  model: d.modell, stream: false, format: schema,\n  options: { temperature: 0, num_ctx: 8192 },\n  messages: [{ role: 'system', content: system }, { role: 'user', content: user }],\n};\nif (d.think !== null && d.think !== 'none') body.think = d.think;\n\nreturn [{\n  json: {\n    ...d,\n    kontext: { kb, kb_entwuerfe_ausgeschlossen: kb_entwuerfe, stoerungen, archiv_anzahl: archiv.length },\n    haeufung: { fenster_min: FENSTER_MIN, aehnliche_tickets: aehnliche, anzahl_inkl_aktuell: aehnliche.length + 1 },\n    rueckfrage_bereits_gestellt,\n    ollama_body: body,\n  },\n}];\n"
+      },
+      "id": "01fbad79-c920-5fb9-98e8-e42f7c697805",
+      "name": "Kandidaten vorfiltern & Häufung zählen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ollama_body) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "0accc2f2-f809-5588-87e8-9da1fee8f6b6",
+      "name": "LLM: Lösung & bekannte Störung bewerten",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        500
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Entscheidungslogik: feste Regeln setzen die Grenzen, innerhalb derer die LLM-Bewertungen wirken.\nconst d = $('Kandidaten vorfiltern & Häufung zählen').first().json;\nconst antwort = $json;\nconst { ollama_body, zustaendigkeiten, erlaubte_services, erlaubte_kategorien, ...basis } = d;\nconst k = d.llm1;\n\n// ---- LLM-Schritt 2 lesen ---------------------------------------------------\nlet m = { kb_id: 'KEINE', stoerung_id: 'KEINE', archiv_id: 'KEINE', loesungstext: '', kb_begruendung: '' };\nlet llm2_fehler = null;\ntry { m = { ...m, ...JSON.parse(antwort.message.content) }; } catch (e) { llm2_fehler = String(e.message || e); }\nconst kbArtikel = d.kontext.kb.find(a => a['KB-ID'] === m.kb_id) || null;      // nur freigegebene sind Kandidaten\nconst stoerung = d.kontext.stoerungen.find(s => s.ID === m.stoerung_id) || null;\n\n// ---- Regeln ----------------------------------------------------------------\nconst SCHWELLE_KONFIDENZ = 80;\nconst SCHWELLE_HAEUFUNG = 5;          // ab 5 gleichartigen Meldungen in 30 Min. -> möglicher Major Incident\nconst SCHWELLE_KEIN_SELFSERVICE = 2;  // schon ab 2 gleichartigen Meldungen keine Self-Service-Lösung (evtl. zentrale Ursache)\n\nconst MATRIX = {\n  'Einzelperson':        { 'Kann nicht arbeiten': 'P3', 'Stark eingeschränkt': 'P4', 'Kaum beeinträchtigt': 'P4' },\n  'Team oder Abteilung': { 'Kann nicht arbeiten': 'P2', 'Stark eingeschränkt': 'P3', 'Kaum beeinträchtigt': 'P4' },\n  'Mehrere Abteilungen': { 'Kann nicht arbeiten': 'P1', 'Stark eingeschränkt': 'P2', 'Kaum beeinträchtigt': 'P3' },\n};\n\nconst SERVICE_DESK = 'INF Service Desk';\nfunction teamFuer(service, { prio, haeufung, ticketart }) {\n  if (service === 'AD/Entra ID') {   // Passwort-Reset/MFA: Service Desk; nur bei Häufung oder P1/P2 an Hybrid Infrastructure\n    if (ticketart === 'Service Request') return SERVICE_DESK;\n    return (['P1', 'P2'].includes(prio) || haeufung) ? 'INF Hybrid Infrastructure' : SERVICE_DESK;\n  }\n  const z = zustaendigkeiten.find(r => r['Service / System'] === service);\n  return z ? z['Zuständiges Team / Queue'] : SERVICE_DESK;\n}\n\nconst pfad = [];       // nachvollziehbarer Regelpfad\nconst hinweise = [];\n\n// Regel-Absicherung gegen Unterschätzung: mehrere Standorte genannt -> mindestens \"Mehrere Abteilungen\"\nconst text = `${d.ticket.betreff} ${d.ticket.beschreibung}`.toLowerCase();\nconst STANDORTE = ['ratingen', 'düsseldorf'];\nconst mehrereStandorte = /(alle[nm]?|mehrere[nm]?|verschiedene[nm]?) standort|standortübergreifend|unternehmensweit|konzernweit/.test(text)\n  || STANDORTE.filter(s => text.includes(s)).length >= 2;\nif (k.ticketart === 'Incident' && mehrereStandorte && k.auswirkung !== 'Mehrere Abteilungen') {\n  pfad.push(`Regel-Absicherung: mehrere Standorte genannt → Auswirkung \"${k.auswirkung}\" auf \"Mehrere Abteilungen\" angehoben`);\n  k.auswirkung = 'Mehrere Abteilungen';\n}\nlet weg, team, prio = '–', nachricht = '', benachrichtigung = null;\nconst anzahl = d.haeufung.anzahl_inkl_aktuell;\nconst istHaeufung = k.ticketart === 'Incident' && anzahl >= SCHWELLE_HAEUFUNG;\n\nif (k.ticketart === 'Service Request') {\n  weg = 'Keine Triage – Service Request';\n  team = teamFuer(k.service, { ticketart: k.ticketart });\n  pfad.push('Service Request → keine Incident-Triage, Übergabe in den Request-/Freigabeprozess');\n  if (k.kategorie === 'Berechtigungsantrag') hinweise.push('Zugriffsrechte nur über Freigabeprozess');\n} else {\n  prio = MATRIX[k.auswirkung][k.dringlichkeit];\n  pfad.push(`Priorität aus Matrix: ${k.auswirkung} × ${k.dringlichkeit} = ${prio}`);\n  const fachteam = teamFuer(k.service, { prio, haeufung: istHaeufung, ticketart: k.ticketart });\n\n  if (d.haeufung.aehnliche_tickets.length) hinweise.push(`Gleichartige Meldungen (30 Min.): ${d.haeufung.aehnliche_tickets.join(', ')}`);\n  if (stoerung) hinweise.push(`Bekannte Störung: ${stoerung.ID} – ${stoerung.Betreff}`);\n\n  if (istHaeufung) {\n    weg = 'Übergabe an Mensch'; team = fachteam;\n    pfad.push(`Häufung: ${anzahl} Meldungen zu \"${k.service}\" in ${d.haeufung.fenster_min} Min. (≥ ${SCHWELLE_HAEUFUNG}) → möglicher Major Incident, Mensch entscheidet`);\n    benachrichtigung = { an: 'Service-Desk-Leitung', betreff: `Möglicher Major Incident: ${k.service} (${anzahl} Meldungen)` };\n  } else if (['P1', 'P2'].includes(prio)) {\n    weg = 'Übergabe an Mensch'; team = fachteam;\n    pfad.push(`${prio} → Priorität nur vorgeschlagen, Mensch entscheidet über das Vorgehen`);\n    benachrichtigung = { an: `Service Desk + ${fachteam}`, betreff: `${prio}-Vorschlag: ${t_betreff()}` };\n  } else if (k.beschwerde_oder_loesung_fehlgeschlagen) {\n    weg = 'Übergabe an Mensch'; team = SERVICE_DESK;\n    pfad.push('Beschwerde / Lösung hat nicht geholfen → immer Mensch');\n  } else if (d.cmdb_status !== 'ok') {\n    weg = 'Übergabe an Mensch'; team = SERVICE_DESK;\n    pfad.push(d.cmdb_status === 'unbekannt' ? 'Melder nicht in der CMDB → nicht automatisch bewertet' : 'CMDB nicht erreichbar → nicht automatisch bewertet');\n    hinweise.push('nicht automatisch bewertet');\n  } else if (!d.plausibel) {\n    weg = 'Übergabe an Mensch'; team = SERVICE_DESK;\n    pfad.push('Plausibilitätsprüfung nicht bestanden → Konfidenz 0 → Mensch');\n  } else if (k.mehrere_probleme) {\n    weg = 'Übergabe an Mensch'; team = SERVICE_DESK;\n    pfad.push('Mehrere unabhängige Probleme in einem Ticket → nicht vorschnell routen');\n  } else if (k.angaben_fehlen || k.cmdb_widerspruch) {\n    if (d.rueckfrage_bereits_gestellt) {\n      weg = 'Übergabe an Mensch'; team = SERVICE_DESK;\n      pfad.push('Auch nach der Rückfrage unklar → Übergabe (höchstens eine Rückfrage)');\n    } else {\n      weg = 'Rückfrage'; team = SERVICE_DESK; nachricht = k.rueckfrage;\n      pfad.push(k.cmdb_widerspruch ? 'Widerspruch zur CMDB → nachfragen statt raten' : 'Pflichtangaben fehlen → gezielte Rückfrage');\n    }\n  } else if (k.konfidenz < SCHWELLE_KONFIDENZ) {\n    weg = 'Übergabe an Mensch'; team = SERVICE_DESK;\n    pfad.push(`Konfidenz ${k.konfidenz} < ${SCHWELLE_KONFIDENZ} → Mensch`);\n  } else if (stoerung) {\n    weg = 'Weiterleitung'; team = stoerung['Zuständiges Team'] || fachteam;\n    pfad.push(`Bekannte Störung ${stoerung.ID} → Ticket verknüpfen, an ${team}`);\n    nachricht = `Zu Ihrem Anliegen ist bereits eine Störung bekannt (${stoerung.Betreff}). Das zuständige Team arbeitet daran, wir halten Sie auf dem Laufenden.`;\n  } else if (kbArtikel && kbArtikel['Für Self-Service geeignet'] === 'ja' && k.auswirkung === 'Einzelperson'\n             && anzahl < SCHWELLE_KEIN_SELFSERVICE) {\n    weg = 'Lösungsvorschlag'; team = fachteam; nachricht = m.loesungstext;\n    pfad.push(`Freigegebener Self-Service-Artikel ${kbArtikel['KB-ID']} passt, Einzelperson → Lösungsvorschlag`);\n  } else {\n    weg = 'Weiterleitung'; team = fachteam;\n    if (kbArtikel && anzahl >= SCHWELLE_KEIN_SELFSERVICE) pfad.push(`KB passt, aber ${anzahl} gleichartige Meldungen → kein Self-Service, Weiterleitung`);\n    else if (kbArtikel && kbArtikel['Für Self-Service geeignet'] !== 'ja') pfad.push(`${kbArtikel['KB-ID']} nicht für Self-Service → Artikel als Hinweis fürs Team`);\n    else if (kbArtikel) pfad.push('KB passt, aber mehrere Betroffene → Weiterleitung');\n    pfad.push(`Zuständigkeitstabelle: ${k.service} → ${team}`);\n  }\n}\n\nfunction t_betreff() { return `${d.ticket.id} ${d.ticket.betreff}`; }\n\nif (weg === 'Übergabe an Mensch' && !benachrichtigung) {\n  benachrichtigung = { an: 'Service Desk', betreff: `Übergabe: ${t_betreff()}` };\n}\n\nconst refs = [kbArtikel && kbArtikel['KB-ID'], stoerung && stoerung.ID, m.archiv_id !== 'KEINE' && m.archiv_id].filter(Boolean);\nconst dauer = +((Date.now() - d.start_ms) / 1000).toFixed(1);\n\nconst ergebnis = {\n  ticket_id: d.ticket.id,\n  eingang: d.ticket.eingang,\n  melder: d.ticket.melder,\n  betreff: d.ticket.betreff,\n  ticketart: k.ticketart,\n  kategorie: k.kategorie,\n  service: k.service,\n  auswirkung: k.auswirkung,\n  dringlichkeit: k.dringlichkeit,\n  prioritaet: prio,\n  weg,\n  team,\n  kb_archiv: refs.join('; '),\n  konfidenz: k.konfidenz,\n  zusammenfassung: k.zusammenfassung,\n  begruendung: `${k.begruendung} | Regel: ${pfad.join(' → ')}`,\n  regelpfad: pfad,\n  hinweise,\n  nachricht_an_nutzer: nachricht,\n  cmdb: d.cmdb ? { abteilung: d.cmdb['Abteilung'], standort: d.cmdb['Standort / Etage'], geraet: `${d.cmdb['Gerätetyp']} ${d.cmdb['Gerätename'] || ''}`.trim() } : d.cmdb_status,\n  plausibilitaet: d.plausibilitaet_probleme,\n  llm2: { ...m, fehler: llm2_fehler },\n  modell: d.modell,\n  dauer_s: dauer,\n  bearbeitet_um: new Date().toISOString(),\n};\nif (benachrichtigung) benachrichtigung = { ...benachrichtigung, ticket_id: d.ticket.id, weg, team, prioritaet: prio, begruendung: ergebnis.begruendung };\n\nreturn [{ json: { ergebnis, benachrichtigung } }];\n"
+      },
+      "id": "c5691c56-43d6-553e-8eeb-9cb5ce689e29",
+      "name": "Entscheidungslogik (Regeln)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sicherheitseskalation: normaler Ablauf stoppt sofort, Übergabe an Information Security.\n// Wird entweder von der festen Regel oder vom LLM (umschriebene Fälle) ausgelöst.\nconst d = $json;\nconst k = d.llm1 || null;     // nur vorhanden, wenn der LLM-Schritt schon gelaufen ist\nconst ausloeser = d.sicherheit_regel\n  ? `Regel (Muster: ${d.sicherheit_treffer.join(', ')})`\n  : 'LLM-Bewertung (umschriebener Sicherheitsfall)';\n\nconst ergebnis = {\n  ticket_id: d.ticket.id,\n  eingang: d.ticket.eingang,\n  melder: d.ticket.melder,\n  betreff: d.ticket.betreff,\n  ticketart: 'Sicherheitsvorfall',\n  kategorie: k ? k.kategorie : 'Sicherheitsverdacht (Regel)',\n  service: 'Information Security',\n  auswirkung: k ? k.auswirkung : '',\n  dringlichkeit: k ? k.dringlichkeit : '',\n  prioritaet: '–',\n  weg: 'Sicherheitseskalation',\n  team: 'Information Security',\n  kb_archiv: '',\n  konfidenz: k ? k.konfidenz : 100,\n  zusammenfassung: k ? k.zusammenfassung : `${d.ticket.betreff}: ${d.ticket.beschreibung}`,\n  begruendung: `${k ? k.begruendung + ' | ' : ''}Regel: Sicherheitsverdacht durch ${ausloeser} → Ablauf gestoppt, sofort an Information Security`,\n  regelpfad: [`Sicherheitsverdacht: ${ausloeser}`, 'Ablauf gestoppt → Information Security'],\n  hinweise: ['Keine weiteren automatischen Schritte'],\n  nachricht_an_nutzer: 'Ihre Meldung wurde an das Information-Security-Team weitergegeben. Bitte trennen Sie Ihr Gerät vom Netzwerk und warten Sie auf Rückmeldung.',\n  cmdb: d.cmdb ? { abteilung: d.cmdb['Abteilung'], standort: d.cmdb['Standort / Etage'], geraet: `${d.cmdb['Gerätetyp']} ${d.cmdb['Gerätename'] || ''}`.trim() } : d.cmdb_status,\n  modell: k ? d.modell : '(nur Regel)',\n  dauer_s: +((Date.now() - d.start_ms) / 1000).toFixed(1),\n  bearbeitet_um: new Date().toISOString(),\n};\nconst benachrichtigung = {\n  an: 'Information Security', betreff: `Sicherheitsverdacht: ${d.ticket.id} ${d.ticket.betreff}`,\n  ticket_id: d.ticket.id, weg: ergebnis.weg, team: ergebnis.team, prioritaet: '–', begruendung: ergebnis.begruendung,\n};\nreturn [{ json: { ergebnis, benachrichtigung } }];\n"
+      },
+      "id": "dffea6ba-3432-53e3-b14a-a415c62c4e5e",
+      "name": "Sicherheitseskalation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Zusammenführung beider Pfade\nreturn $input.all();"
+      },
+      "id": "3c7d7f0b-d28f-5ee1-a36a-a4778a8067c7",
+      "name": "Ergebnis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://127.0.0.1:8765/tickets/{{ $json.ergebnis.ticket_id }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ergebnis) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "5d30ec6d-a3fc-50fa-9bb6-ab83bec62d23",
+      "name": "Matrix42: Ticket aktualisieren (simuliert)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3600,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "92f94ba6-7404-51c9-b1bc-b3f971b57758",
+              "leftValue": "={{ !!$('Ergebnis').first().json.benachrichtigung }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1f04740b-306a-5111-80e8-d008f2d8fbd8",
+      "name": "Mensch benachrichtigen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/notify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Ergebnis').first().json.benachrichtigung) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "97644b7e-6376-543e-94ee-0bbe6acae379",
+      "name": "Benachrichtigung Service Desk (Test-Kanal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4080,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Ergebnis').first().json.ergebnis) }}",
+        "options": {}
+      },
+      "id": "b3232543-d3f4-5375-9632-1e9058671b5e",
+      "name": "Antwort",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4320,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "adad4871-22bb-5da8-89ae-92a4dfa69415",
+      "name": "Testticket (manuell)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Beispielticket zum Ausprobieren im Editor – Text gern ändern und erneut ausführen.\n// Melder-IDs U-001 bis U-025 existieren in der Mock-CMDB.\nconst jetzt = new Date();\nconst eingang = `2026-12-07T${String(jetzt.getHours()).padStart(2, '0')}:${String(jetzt.getMinutes()).padStart(2, '0')}`;\nreturn [{ json: { body: {\n  ticket_id: 'DEMO-' + jetzt.getTime().toString().slice(-5),\n  eingangszeit: eingang,\n  kanal: 'Portal (Matrix42)',\n  melder_id: 'U-002',\n  betreff: 'Outlook Kennwort',\n  beschreibung: 'Outlook fragt dauernd nach dem Kennwort, Mails gehen aber noch.',\n  modell: 'gpt-oss:20b',\n} } }];"
+      },
+      "id": "8fc17e13-aa14-5376-a7ad-fc7d8a4b4716",
+      "name": "Beispielticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/admin/reset",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "47cfcdc2-1bde-5bec-b3d7-2bdbaea193b9",
+      "name": "Ticketsystem zurücksetzen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        820
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8765/testtickets",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "4a05be17-5458-5482-9680-8cd734ba5fb4",
+      "name": "Testtickets aus Excel laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        820
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ein Item pro Testticket (Reihenfolge = Eingangszeit, wichtig für die Häufungserkennung)\nconst modell = 'gpt-oss:20b';\nreturn $json.tickets.map(t => ({ json: { ...t, modell } }));"
+      },
+      "id": "27fb6685-e5de-597b-9f70-767fe72332cc",
+      "name": "Einzelne Tickets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "b91a62e2-c4d8-595e-bdce-cf13ab9fc032",
+      "name": "Ein Ticket nach dem anderen",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        480,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5678/webhook/triage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "2aac24ef-24e1-5e0e-af79-cdc59720d3a6",
+      "name": "Ticket an Agent senden (Webhook)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        980
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Kurzübersicht aller Agent-Entscheidungen\nconst zeilen = $input.all().map(i => i.json);\nreturn [{ json: { bearbeitet: zeilen.length, uebersicht: zeilen.map(z => `${z.ticket_id}: ${z.weg} | ${z.prioritaet} | ${z.team}`) } }];"
+      },
+      "id": "7e6256f3-32b6-54c0-8656-4ca13f7c7697",
+      "name": "Ergebnisse sammeln",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/admin/export",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ quelle: 'n8n', modell: 'gpt-oss:20b' }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "2306b076-780a-5188-85f2-935a24006f4a",
+      "name": "Ergebnis-Excel erzeugen (Auswertung)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        720
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Alle Testtickets aus Excel (manuell)": {
+      "main": [
+        [
+          {
+            "node": "Ticketsystem zurücksetzen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticketsystem zurücksetzen": {
+      "main": [
+        [
+          {
+            "node": "Testtickets aus Excel laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testtickets aus Excel laden": {
+      "main": [
+        [
+          {
+            "node": "Einzelne Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Einzelne Tickets": {
+      "main": [
+        [
+          {
+            "node": "Ein Ticket nach dem anderen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket an Agent senden (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Ein Ticket nach dem anderen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnisse sammeln": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis-Excel erzeugen (Auswertung)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ein Ticket nach dem anderen": {
+      "main": [
+        [
+          {
+            "node": "Ergebnisse sammeln",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ticket an Agent senden (Webhook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testticket (manuell)": {
+      "main": [
+        [
+          {
+            "node": "Beispielticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Beispielticket": {
+      "main": [
+        [
+          {
+            "node": "Ticket übernehmen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Neues Ticket (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Ticket übernehmen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket übernehmen": {
+      "main": [
+        [
+          {
+            "node": "CMDB: Nutzer & Gerät",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CMDB: Nutzer & Gerät": {
+      "main": [
+        [
+          {
+            "node": "Zuständigkeiten laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zuständigkeiten laden": {
+      "main": [
+        [
+          {
+            "node": "Vorbereitung & Sicherheitscheck (Regel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vorbereitung & Sicherheitscheck (Regel)": {
+      "main": [
+        [
+          {
+            "node": "Sicherheitsverdacht (Regel)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM-Prompt bauen (Klassifizierung)": {
+      "main": [
+        [
+          {
+            "node": "LLM: Ticket verstehen & einordnen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM: Ticket verstehen & einordnen": {
+      "main": [
+        [
+          {
+            "node": "LLM-Antwort prüfen (Plausibilität)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM-Antwort prüfen (Plausibilität)": {
+      "main": [
+        [
+          {
+            "node": "Sicherheitsverdacht (LLM)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kontext laden (KB, Archiv, Störungen, Tickets)": {
+      "main": [
+        [
+          {
+            "node": "Kandidaten vorfiltern & Häufung zählen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kandidaten vorfiltern & Häufung zählen": {
+      "main": [
+        [
+          {
+            "node": "LLM: Lösung & bekannte Störung bewerten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM: Lösung & bekannte Störung bewerten": {
+      "main": [
+        [
+          {
+            "node": "Entscheidungslogik (Regeln)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entscheidungslogik (Regeln)": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sicherheitseskalation": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnis": {
+      "main": [
+        [
+          {
+            "node": "Matrix42: Ticket aktualisieren (simuliert)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matrix42: Ticket aktualisieren (simuliert)": {
+      "main": [
+        [
+          {
+            "node": "Mensch benachrichtigen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Benachrichtigung Service Desk (Test-Kanal)": {
+      "main": [
+        [
+          {
+            "node": "Antwort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sicherheitsverdacht (Regel)?": {
+      "main": [
+        [
+          {
+            "node": "Sicherheitseskalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LLM-Prompt bauen (Klassifizierung)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sicherheitsverdacht (LLM)?": {
+      "main": [
+        [
+          {
+            "node": "Sicherheitseskalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Kontext laden (KB, Archiv, Störungen, Tickets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensch benachrichtigen?": {
+      "main": [
+        [
+          {
+            "node": "Benachrichtigung Service Desk (Test-Kanal)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Antwort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}
